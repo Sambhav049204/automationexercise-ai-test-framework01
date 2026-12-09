@@ -8,7 +8,8 @@
             </run>
         </groups>
         <packages>
-            <package name="com.automationexercise.tests.*"/>
+            <package name="com.automationexercise.tests.regression.*"/>
+            <package name="com.automationexercise.tests.smoke"/>
         </packages>
     </test>
 </suite>
