@@ -1,5 +1,6 @@
 package com.automationexercise.framework.listeners;
 
+import com.automationexercise.framework.api.SiteOverloadedException;
 import com.automationexercise.framework.config.ConfigReader;
 import com.automationexercise.framework.driver.DriverManager;
 import com.automationexercise.framework.utils.SiteHealth;
@@ -32,8 +33,10 @@ public class RetryAnalyzer implements IRetryAnalyzer {
     public boolean retry(ITestResult result) {
         int maxRetries = ConfigReader.getInt("retry.count");
         Throwable failure = result.getThrowable();
-        // The browser is still open here: TestNG asks before running @AfterMethod
-        boolean siteOverloaded = DriverManager.hasDriver() && SiteHealth.isOverloaded(DriverManager.getDriver());
+        // The browser is still open here: TestNG asks before running @AfterMethod.
+        // API tests have no browser: they report overload through SiteOverloadedException.
+        boolean siteOverloaded = causedBy(failure, SiteOverloadedException.class)
+                || (DriverManager.hasDriver() && SiteHealth.isOverloaded(DriverManager.getDriver()));
 
         if (shouldRetry(failure, attempts, maxRetries, siteOverloaded)) {
             attempts++;
@@ -53,6 +56,18 @@ public class RetryAnalyzer implements IRetryAnalyzer {
 
     public static boolean shouldRetry(Throwable failure, int attemptsSoFar, int maxRetries, boolean siteOverloaded) {
         return attemptsSoFar < maxRetries && (siteOverloaded || isTransient(failure));
+    }
+
+    /** True if the failure, or any of its causes, is of the given type. */
+    public static boolean causedBy(Throwable failure, Class<? extends Throwable> type) {
+        Throwable current = failure;
+        for (int depth = 0; current != null && depth < MAX_CAUSE_DEPTH; depth++) {
+            if (type.isInstance(current)) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     /** True if the failure, or any of its causes, is a known transient Selenium problem. */

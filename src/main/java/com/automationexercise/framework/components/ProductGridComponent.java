@@ -31,6 +31,9 @@ public class ProductGridComponent extends BasePage {
     private static final By ADDED_TITLE = By.cssSelector("#cartModal .modal-title");
     private static final By CONTINUE_SHOPPING = By.cssSelector("#cartModal button.close-modal");
     private static final By VIEW_CART = By.cssSelector("#cartModal a[href='/view_cart']");
+    // Bootstrap adds a backdrop element and a "modal-open" class on body while a pop-up is open
+    private static final By MODAL_BACKDROP = By.cssSelector(".modal-backdrop");
+    private static final By BODY = By.tagName("body");
 
     public ProductGridComponent(WebDriver driver) {
         super(driver);
@@ -88,6 +91,7 @@ public class ProductGridComponent extends BasePage {
                 + "[.//a[@data-product-id='" + productId + "']]");
         By overlayButton = By.cssSelector(GRID + " .product-overlay a.add-to-cart[data-product-id='" + productId + "']");
         By infoButton = By.cssSelector(GRID + " .productinfo a.add-to-cart[data-product-id='" + productId + "']");
+        waitUntilNoPopupOpen();
         hover(card);
         // The overlay slides in over the card on hover and, while moving, intercepts clicks meant for the
         // button underneath (seen in a run). So wait for the overlay's own button and click that one.
@@ -105,9 +109,21 @@ public class ProductGridComponent extends BasePage {
         return getText(ADDED_TITLE);
     }
 
+    /**
+     * Closes the "Added!" pop-up and waits until it is fully gone. The dark backdrop fades out after the
+     * pop-up itself; a click during that fade lands on the backdrop, nothing is added and no pop-up appears
+     * (seen as retries when two products were added in a row).
+     */
     public void continueShopping() {
         click(CONTINUE_SHOPPING);
         waits.waitForInvisible(CONTINUE_SHOPPING);
+        waitUntilNoPopupOpen();
+    }
+
+    private void waitUntilNoPopupOpen() {
+        waits.waitUntil("the pop-up and its backdrop to close",
+                () -> findAll(MODAL_BACKDROP).isEmpty() && !String.valueOf(
+                        getDomAttribute(BODY, "class")).contains("modal-open"));
     }
 
     public CartPage viewCart() {

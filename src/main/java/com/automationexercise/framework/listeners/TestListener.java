@@ -1,5 +1,6 @@
 package com.automationexercise.framework.listeners;
 
+import com.automationexercise.framework.api.SiteOverloadedException;
 import com.automationexercise.framework.config.ConfigReader;
 import com.automationexercise.framework.driver.DriverManager;
 import com.automationexercise.framework.utils.ScreenshotUtils;
@@ -19,9 +20,9 @@ public class TestListener implements ITestListener {
     @Override
     public void onTestFailure(ITestResult result) {
         String name = displayName(result);
-        String category = DriverManager.hasDriver() && SiteHealth.isOverloaded(DriverManager.getDriver())
-                ? "ENVIRONMENT (site overloaded)"
-                : "UNCLASSIFIED";
+        boolean overloaded = RetryAnalyzer.causedBy(result.getThrowable(), SiteOverloadedException.class)
+                || (DriverManager.hasDriver() && SiteHealth.isOverloaded(DriverManager.getDriver()));
+        String category = overloaded ? "ENVIRONMENT (site overloaded)" : "UNCLASSIFIED";
         LOG.error("FAILED {} [{}]", name, category, result.getThrowable());
 
         if (ConfigReader.getBoolean("screenshot.on.failure") && DriverManager.hasDriver()) {

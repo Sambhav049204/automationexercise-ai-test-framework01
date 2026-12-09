@@ -42,8 +42,8 @@ public final class DriverFactory {
         LOG.info("Creating {} driver (headless={})", browser, headless);
 
         WebDriver driver = switch (browser) {
-            case CHROME -> new ChromeDriver(configure(new ChromeOptions(), headless));
-            case EDGE -> new EdgeDriver(configure(new EdgeOptions(), headless));
+            case CHROME -> new ChromeDriver(configure(new ChromeOptions(), headless, "--incognito"));
+            case EDGE -> new EdgeDriver(configure(new EdgeOptions(), headless, "--inprivate"));
         };
 
         try {
@@ -63,15 +63,27 @@ public final class DriverFactory {
         return driver;
     }
 
+    /**
+     * True when browsers open in incognito / InPrivate mode. In that mode Chrome does not reliably finish
+     * automated downloads (the file stays as .tmp), so tests must not rely on downloaded files.
+     */
+    public static boolean isIncognito() {
+        return Boolean.parseBoolean(ConfigReader.get("incognito", "false"));
+    }
+
     /** Folder the browser saves downloads to (absolute, so the browser and the tests agree on it). */
     public static Path downloadDirectory() {
         return Path.of(ConfigReader.get("download.dir", "downloads")).toAbsolutePath();
     }
 
-    private static <T extends ChromiumOptions<T>> T configure(T options, boolean headless) {
+    private static <T extends ChromiumOptions<T>> T configure(T options, boolean headless, String privateModeFlag) {
         options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen");
         if (headless) {
             options.addArguments("--headless=new", "--window-size=1920,1080");
+        }
+        // Chrome incognito / Edge InPrivate. Each test already gets a fresh profile; this makes it visible too.
+        if (isIncognito()) {
+            options.addArguments(privateModeFlag);
         }
         options.setExperimentalOption("prefs", Map.of(
                 "download.default_directory", downloadDirectory().toString(),

@@ -30,6 +30,8 @@ public final class SiteApi {
     private static final Logger LOG = LogManager.getLogger(SiteApi.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
+    private static final int OVERLOAD_ATTEMPTS = 3;
+    private static final Duration OVERLOAD_PAUSE = Duration.ofSeconds(3);
 
     private final HttpClient http;
     private final String baseUrl;
@@ -152,7 +154,50 @@ public final class SiteApi {
         return form;
     }
 
+    /**
+     * Sends the call; when the site answers with its HTML overload page instead of JSON (seen under heavy
+     * load), waits and tries again, then gives up with {@link SiteOverloadedException}.
+     */
     private ApiResponse send(String method, String path, Map<String, String> form) {
+        String endpoint = method + " " + path.split("\\?")[0];
+        for (int attempt = 1; ; attempt++) {
+            HttpResponse<String> response = sendOnce(method, path, form);
+            String body = response.body() == null ? "" : response.body().trim();
+            if (!body.startsWith("<")) {
+                return toApiResponse(response, body, method, path);
+            }
+            if (attempt == OVERLOAD_ATTEMPTS) {
+                throw new SiteOverloadedException("The site answered " + endpoint + " with an HTML page instead of"
+                        + " JSON " + OVERLOAD_ATTEMPTS + " times (site overloaded)");
+            }
+            LOG.warn("Site overloaded on {} (attempt {} of {}); waiting before trying again",
+                    endpoint, attempt, OVERLOAD_ATTEMPTS);
+            pause(OVERLOAD_PAUSE.multipliedBy(attempt));
+        }
+    }
+
+    private ApiResponse toApiResponse(HttpResponse<String> response, String body, String method, String path) {
+        try {
+            JsonNode json = MAPPER.readTree(body);
+            int code = json.path("responseCode").asInt(-1);
+            String message = json.path("message").asText("");
+            LOG.debug("{} {} -> http {} responseCode {}", method, path.split("\\?")[0], response.statusCode(), code);
+            return new ApiResponse(response.statusCode(), code, message, json);
+        } catch (IOException e) {
+            throw new UncheckedIOException("API call returned unreadable JSON: " + method + " " + path.split("\\?")[0], e);
+        }
+    }
+
+    private static void pause(Duration duration) {
+        try {
+            Thread.sleep(duration.toMillis());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the site", e);
+        }
+    }
+
+    private HttpResponse<String> sendOnce(String method, String path, Map<String, String> form) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(TIMEOUT);
         if (form == null) {
             builder.method(method, HttpRequest.BodyPublishers.noBody());
@@ -161,12 +206,7 @@ public final class SiteApi {
                     .method(method, HttpRequest.BodyPublishers.ofString(toForm(form)));
         }
         try {
-            HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-            JsonNode body = MAPPER.readTree(response.body());
-            int code = body.path("responseCode").asInt(-1);
-            String message = body.path("message").asText("");
-            LOG.debug("{} {} -> http {} responseCode {}", method, path.split("\\?")[0], response.statusCode(), code);
-            return new ApiResponse(response.statusCode(), code, message, body);
+            return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
         } catch (IOException e) {
             throw new UncheckedIOException("API call failed: " + method + " " + path.split("\\?")[0], e);
         } catch (InterruptedException e) {
