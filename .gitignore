@@ -29,6 +29,7 @@ allure-results/
 allure-report/
 reports/
 screenshots/
+downloads/
 logs/
 *.log
 

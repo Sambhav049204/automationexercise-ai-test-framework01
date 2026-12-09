@@ -385,7 +385,44 @@ Small, fast, and covering the core path. Everything else belongs in regression.
 2. No real personal data and no real card numbers. Payment tests use dummy values only, and passwords are never stored in the repo (they come from environment variables).
 3. The site documents API endpoints for creating and deleting accounts (the API Testing page). If confirmed in Phase 4, the `api` package uses them for fast setup and cleanup so UI tests stay short.
 
-## 7. Open questions to settle in Phase 4
+## 7. Automation status
+
+**102 of 170 scenarios automated.** Every scenario with evidence level O (official) or B (observed) is
+covered. The 68 not yet automated are all level V: their real behaviour must be observed first (section 1).
+Each test's TestNG `description` starts with the IDs it covers, so `grep -r "REG-003" src/test` finds it.
+
+| Module | Automated | Not yet automated (all V) |
+|---|---|---|
+| HOM | 001, 002, 003, 005, 006, 007, 009, 010, 011 | 004, 008, 012 |
+| REG | 001, 002, 003, 004, 005, 006, 007, 017 | 008 to 016, 018, 019, 020 |
+| LOG | 001, 002, 003, 004, 005, 012, 013, 016 | 006 to 011, 014, 015 |
+| OUT | 001, 002 | 003, 004, 005 |
+| DEL | 001, 002 | |
+| CON | 001, 002, 003, 010 | 004 to 009 |
+| PRD | 001, 002, 003, 004, 005, 007 | 006 |
+| SRC | 001, 002, 004, 005, 009, 010 | 003, 006, 007, 008 |
+| PDT | 001, 002, 003, 004, 005, 007, 008, 012 | 006, 009, 010, 011 |
+| CAT | 001, 002, 003, 004 | 005, 006, 007 |
+| BRD | 001, 002, 003, 004 | |
+| ADD | 001, 002, 003, 004, 005, 007, 008, 009, 012 | 006, 010, 011 |
+| RMV | 001, 002, 003, 004 | |
+| CRT | 001, 002, 003, 004, 005, 006 | |
+| CHK | 001, 002, 003, 004, 005, 006, 010 | 007, 008, 009 |
+| ADR | 001, 002, 003 | 004, 005 |
+| PAY | 001, 002 | 003 to 009 |
+| ORD | 001, 002, 003, 004 | 005, 006 |
+| SUB | 001, 002, 006 | 003, 004, 005 |
+| TCP | 001, 002 | 003 |
+| API | 001 | |
+| X | | 001, 002, 003 |
+
+Also automated, outside this inventory: all 14 practice APIs from /api_list (`tests/api/SiteApiTest`).
+
+Settled from evidence: SRC-005 (no matches: heading stays, grid empty), PDT-004 (quantity starts at 1),
+open question 6 (the account APIs work as documented; DELETE needs a form content type), open question 4
+(Google vignette ads do cover the page; the browser now blocks ad hosts).
+
+## 8. Open questions to settle in Phase 4
 
 | # | Question | Related IDs |
 |---|---|---|

@@ -37,7 +37,7 @@ public final class DriverManager {
         return driver;
     }
 
-        /** True if the current thread has an active driver. Lets listeners avoid exceptions. */
+    /** True if the current thread has an active driver. Lets listeners avoid exceptions. */
     public static boolean hasDriver() {
         return DRIVER.get() != null;
     }

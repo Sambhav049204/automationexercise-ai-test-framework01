@@ -3,7 +3,9 @@ package com.automationexercise.framework.pages;
 import com.automationexercise.framework.base.BasePage;
 import com.automationexercise.framework.components.HeaderComponent;
 import com.automationexercise.framework.components.SubscriptionComponent;
+import com.automationexercise.framework.model.User;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 
@@ -25,6 +27,8 @@ public class LoginPage extends BasePage {
     // Message observed after a failed login: a plain <p> inside the login form
     private static final By LOGIN_ERROR =
             By.xpath("//p[normalize-space()='Your email or password is incorrect!']");
+    // Official test case 5
+    private static final By SIGNUP_ERROR = By.xpath("//p[normalize-space()='Email Address already exist!']");
 
     public LoginPage(WebDriver driver) {
         super(driver);
@@ -84,5 +88,31 @@ public class LoginPage extends BasePage {
 
     public String loginErrorText() {
         return getText(LOGIN_ERROR);
+    }
+
+    /** Waits for the "Email Address already exist!" message that follows a signup with a taken email (TC5). */
+    public boolean isSignupErrorVisible() {
+        return becomesVisible(SIGNUP_ERROR);
+    }
+
+    public String signupErrorText() {
+        return getText(SIGNUP_ERROR);
+    }
+
+    /** Types the credentials and presses Enter in the password field instead of clicking Login. */
+    public void loginWithEnterKey(String email, String password) {
+        type(LOGIN_EMAIL, email);
+        type(LOGIN_PASSWORD, password + Keys.ENTER);
+    }
+
+    /** The type attribute of the password field ("password" means the input is masked). */
+    public String passwordFieldType() {
+        return getDomAttribute(LOGIN_PASSWORD, "type");
+    }
+
+    /** Starts signup and returns the ENTER ACCOUNT INFORMATION page. */
+    public SignupPage startSignupFor(User user) {
+        startSignup(user.name(), user.email());
+        return new SignupPage(driver);
     }
 }

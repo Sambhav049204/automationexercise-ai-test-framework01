@@ -6,6 +6,7 @@ import com.automationexercise.framework.base.BaseTest;
 import com.automationexercise.framework.components.HeaderComponent;
 import com.automationexercise.framework.components.NavLink;
 import com.automationexercise.framework.pages.HomePage;
+import com.automationexercise.framework.pages.ProductsPage;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +33,11 @@ public class NavigationTest extends BaseTest {
         List<String> problems = new ArrayList<>();
 
         for (NavLink link : NavLink.values()) {
-            new HomePage(getDriver()).open().header().open(link);
+            // Start somewhere else for Home, otherwise the check would pass without the link working
+            HeaderComponent header = link == NavLink.HOME
+                    ? new ProductsPage(getDriver()).open().header()
+                    : new HomePage(getDriver()).open().header();
+            header.open(link);
 
             String actualPath = URI.create(getDriver().getCurrentUrl()).getPath();
             if (!actualPath.equals(link.path())) {

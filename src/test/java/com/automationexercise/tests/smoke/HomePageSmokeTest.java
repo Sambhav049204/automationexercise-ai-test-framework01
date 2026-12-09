@@ -10,7 +10,7 @@ import org.testng.annotations.Test;
 
 public class HomePageSmokeTest extends BaseTest {
 
-    @Test(groups = "smoke", description = "Home page loads with the expected title")
+    @Test(groups = {"smoke", "regression"}, description = "HOM-001: home page loads with the expected title")
     public void homePageShouldLoad() {
         HomePage homePage = new HomePage(getDriver()).open();
 

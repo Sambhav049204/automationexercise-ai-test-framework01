@@ -10,7 +10,7 @@ import org.testng.annotations.Test;
 
 public class LoginFailureTest extends BaseTest {
 
-    @Test(groups = "regression", description = "LOG-003: an unknown user sees the incorrect-credentials message")
+    @Test(groups = {"smoke", "regression"}, description = "LOG-003: an unknown user sees the incorrect-credentials message")
     public void loginWithUnknownUserShouldShowError() {
         LoginPage page = new LoginPage(getDriver()).open();
 

@@ -69,4 +69,42 @@ public class CategoryAndBrandTest extends BaseTest {
 
         assertEquals(URI.create(getDriver().getCurrentUrl()).getPath(), "/brand_products/Polo");
     }
+
+    @Test(groups = "regression", description = "CAT-002: Women > Tops shows the heading 'WOMEN - TOPS PRODUCTS' (TC18)")
+    public void womenTopsPageShowsItsHeading() {
+        ProductsPage page = new ProductsPage(getDriver()).open();
+
+        page.sidebar().openCategory(Category.WOMEN_TOPS);
+
+        // Observed form: "WOMEN - Dress PRODUCTS"; TC18 writes it in capitals
+        assertTrue("WOMEN - TOPS PRODUCTS".equalsIgnoreCase(page.headingText()), "Heading: " + page.headingText());
+        assertTrue(page.productCount() > 0, "The category page lists no products");
+    }
+
+    @Test(groups = "regression", description = "CAT-003: a Men sub-category shows its heading and products (TC18)")
+    public void menSubCategoryShowsHeadingAndProducts() {
+        ProductsPage page = new ProductsPage(getDriver()).open();
+
+        page.sidebar().openCategory(Category.MEN_TSHIRTS);
+
+        assertTrue("MEN - TSHIRTS PRODUCTS".equalsIgnoreCase(page.headingText()), "Heading: " + page.headingText());
+        assertTrue(page.productCount() > 0, "The category page lists no products");
+    }
+
+    @Test(groups = "regression",
+            description = "BRD-002 and BRD-003: each brand page shows its heading; switching brands switches products (TC19)")
+    public void switchingBrandsShowsEachBrandsProducts() {
+        ProductsPage page = new ProductsPage(getDriver()).open();
+
+        page.sidebar().openBrand("Polo");
+        assertTrue("BRAND - POLO PRODUCTS".equalsIgnoreCase(page.headingText()), "Heading: " + page.headingText());
+        List<Integer> polo = page.grid().productIds();
+
+        page.sidebar().openBrand("Madame");
+        assertTrue("BRAND - MADAME PRODUCTS".equalsIgnoreCase(page.headingText()), "Heading: " + page.headingText());
+        List<Integer> madame = page.grid().productIds();
+
+        assertTrue(!polo.isEmpty() && !madame.isEmpty(), "A brand page lists no products");
+        assertTrue(polo.stream().noneMatch(madame::contains), "Polo and Madame share products: " + polo + " " + madame);
+    }
 }

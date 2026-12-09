@@ -2,6 +2,7 @@ package com.automationexercise.framework.pages;
 
 import com.automationexercise.framework.base.BasePage;
 import com.automationexercise.framework.model.AccountDetails;
+import com.automationexercise.framework.model.User;
 import com.automationexercise.framework.utils.XPaths;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,17 @@ public class SignupPage extends BasePage {
     private static final By ZIPCODE = By.id("zipcode");
     private static final By MOBILE = By.id("mobile_number");
     private static final By CREATE_ACCOUNT = By.cssSelector("[data-qa='create-account']");
+    // Observed in the signup_account_information report
+    private static final By NAME = By.id("name");
+    private static final By EMAIL = By.id("email");
+    private static final By TITLE_MR = By.id("id_gender1");
+    private static final By TITLE_MRS = By.id("id_gender2");
+    private static final By DAYS = By.id("days");
+    private static final By MONTHS = By.id("months");
+    private static final By YEARS = By.id("years");
+    private static final By NEWSLETTER = By.id("newsletter");
+    private static final By OPTIN = By.id("optin");
+    private static final By COUNTRY = By.id("country");
 
     // Plain text inputs: can be checked for visibility
     private static final List<String> DISPLAYED_FIELD_IDS = List.of(
@@ -81,5 +93,60 @@ public class SignupPage extends BasePage {
 
     public void submit() {
         click(CREATE_ACCOUNT);
+    }
+
+    /** Fills every field of the form (TC1): title, password, date of birth, both checkboxes and the address. */
+    public void fillFullForm(User user) {
+        click(user.title() == User.Title.MR ? TITLE_MR : TITLE_MRS);
+        selectByVisibleText(DAYS, String.valueOf(user.birthDay()));
+        selectByVisibleText(MONTHS, user.birthMonthName());
+        selectByVisibleText(YEARS, String.valueOf(user.birthYear()));
+        selectNewsletter();
+        selectSpecialOffers();
+        fillAccount(user.details());
+        selectByVisibleText(COUNTRY, user.country());
+    }
+
+    /** Fills the full form, clicks Create Account and returns the ACCOUNT CREATED! page. */
+    public AccountStatusPage createAccount(User user) {
+        fillFullForm(user);
+        submit();
+        waits.waitForUrlPath("/account_created");
+        waitForPageLoad();
+        return new AccountStatusPage(driver);
+    }
+
+    public void selectNewsletter() {
+        if (!isChecked(NEWSLETTER)) {
+            click(NEWSLETTER);
+        }
+    }
+
+    public void selectSpecialOffers() {
+        if (!isChecked(OPTIN)) {
+            click(OPTIN);
+        }
+    }
+
+    public boolean isNewsletterSelected() {
+        return isChecked(NEWSLETTER);
+    }
+
+    public boolean isSpecialOffersSelected() {
+        return isChecked(OPTIN);
+    }
+
+    /** The name carried over from the signup step. */
+    public String nameValue() {
+        return getDomProperty(NAME, "value");
+    }
+
+    /** The email carried over from the signup step. */
+    public String emailValue() {
+        return getDomProperty(EMAIL, "value");
+    }
+
+    private boolean isChecked(By checkbox) {
+        return Boolean.parseBoolean(getDomProperty(checkbox, "checked"));
     }
 }

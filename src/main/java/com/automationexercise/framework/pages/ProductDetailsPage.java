@@ -22,6 +22,12 @@ public class ProductDetailsPage extends BasePage {
     private static final By REVIEW_EMAIL = By.cssSelector("#review-form #email");
     private static final By REVIEW_TEXT = By.id("review");
     private static final By REVIEW_SUBMIT = By.id("button-review");
+    private static final By REVIEW_THANKS = By.cssSelector("#review-section .alert-success");
+    private static final By WRITE_REVIEW_TAB = By.cssSelector("a[href='#reviews']");
+    private static final By NAME = By.cssSelector("div.product-information h2");
+    private static final By CATEGORY = By.xpath("//div[contains(@class,'product-information')]/p[starts-with(normalize-space(),'Category:')]");
+    private static final By PRICE = By.cssSelector("div.product-information > span > span");
+    private static final By CONTINUE_SHOPPING = By.cssSelector("#cartModal button.close-modal");
 
     public ProductDetailsPage(WebDriver driver) {
         super(driver);
@@ -82,5 +88,72 @@ public class ProductDetailsPage extends BasePage {
     public boolean isReviewFormDisplayed() {
         return isDisplayed(REVIEW_NAME) && isDisplayed(REVIEW_EMAIL)
                 && isDisplayed(REVIEW_TEXT) && isDisplayed(REVIEW_SUBMIT);
+    }
+
+    // ----- product information (TC8) -----
+
+    public String productName() {
+        return getText(NAME);
+    }
+
+    /** For example "Category: Women > Tops". */
+    public String categoryText() {
+        return getText(CATEGORY);
+    }
+
+    public int price() {
+        return CartPage.number(getText(PRICE));
+    }
+
+    /** The text after the label, for example "In Stock". */
+    public String availability() {
+        return valueAfterLabel("Availability:");
+    }
+
+    public String condition() {
+        return valueAfterLabel("Condition:");
+    }
+
+    public String brand() {
+        return valueAfterLabel("Brand:");
+    }
+
+    /** The current value of the quantity field (the HTML default is 1). */
+    public String quantityValue() {
+        return getDomProperty(QUANTITY, "value");
+    }
+
+    public void continueShopping() {
+        click(CONTINUE_SHOPPING);
+        waits.waitForInvisible(CONTINUE_SHOPPING);
+    }
+
+    // ----- reviews (TC21) -----
+
+    public boolean isWriteYourReviewVisible() {
+        return isDisplayed(WRITE_REVIEW_TAB);
+    }
+
+    public void submitReview(String name, String email, String review) {
+        scrollIntoView(REVIEW_NAME);
+        type(REVIEW_NAME, name);
+        type(REVIEW_EMAIL, email);
+        type(REVIEW_TEXT, review);
+        click(REVIEW_SUBMIT);
+    }
+
+    /** The confirmation is shown for about 2 seconds after submitting (observed in the page script). */
+    public boolean isReviewThanksVisible() {
+        return becomesVisible(REVIEW_THANKS);
+    }
+
+    public String reviewThanksText() {
+        return getText(REVIEW_THANKS);
+    }
+
+    private String valueAfterLabel(String label) {
+        String text = getText(By.xpath("//div[contains(@class,'product-information')]//p[b[normalize-space()='"
+                + label + "']]"));
+        return text.substring(text.indexOf(':') + 1).trim();
     }
 }

@@ -2,15 +2,18 @@ package com.automationexercise.framework.base;
 
 import com.automationexercise.framework.config.ConfigReader;
 import com.automationexercise.framework.utils.WaitUtils;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.TimeoutException;
 
@@ -38,7 +41,6 @@ public abstract class BasePage {
     }
 
     /** Opens base.url plus the given path, e.g. openPath("/login"). */
-        /** Opens base.url plus the given path, e.g. openPath("/login"). */
     protected void openPath(String path) {
         String base = ConfigReader.get("base.url");
         String normalizedBase = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
@@ -139,5 +141,61 @@ public abstract class BasePage {
         log.debug("JavaScript click on {}", locator);
         WebElement element = waits.waitForPresent(locator);
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", element);
+    }
+
+    /** Waits up to the explicit timeout; true if the element became visible, false otherwise. */
+    protected boolean becomesVisible(By locator) {
+        try {
+            waits.waitForVisible(locator);
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
+    protected void hover(By locator) {
+        WebElement element = waits.waitForVisible(locator);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block: 'center'});", element);
+        new Actions(driver).moveToElement(element).perform();
+    }
+
+    /** Sets a file on an input type=file. Such inputs must not be cleared first. */
+    protected void attachFile(By fileInput, Path file) {
+        log.debug("Attaching {} to {}", file.getFileName(), fileInput);
+        waits.waitForPresent(fileInput).sendKeys(file.toAbsolutePath().toString());
+    }
+
+    /** Accepts the next JavaScript confirm or alert and returns its text. */
+    protected String acceptAlert() {
+        Alert alert = waits.waitForAlert();
+        String text = alert.getText();
+        alert.accept();
+        return text;
+    }
+
+    protected void scrollToBottom() {
+        ((JavascriptExecutor) driver).executeScript("window.scrollTo(0, document.body.scrollHeight);");
+    }
+
+    protected void scrollToTop() {
+        ((JavascriptExecutor) driver).executeScript("window.scrollTo(0, 0);");
+    }
+
+    protected long scrollPosition() {
+        Object y = ((JavascriptExecutor) driver).executeScript("return Math.round(window.pageYOffset);");
+        return y instanceof Number n ? n.longValue() : 0;
+    }
+
+    /** True if at least part of the element is inside the visible window right now. */
+    protected boolean isInViewport(By locator) {
+        List<WebElement> elements = driver.findElements(locator);
+        if (elements.isEmpty()) {
+            return false;
+        }
+        Object result = ((JavascriptExecutor) driver).executeScript("""
+                const r = arguments[0].getBoundingClientRect();
+                return r.bottom > 0 && r.top < window.innerHeight && r.width > 0 && r.height > 0;
+                """, elements.get(0));
+        return Boolean.TRUE.equals(result);
     }
 }

@@ -2,6 +2,7 @@ package com.automationexercise.framework.pages;
 
 import com.automationexercise.framework.base.BasePage;
 import com.automationexercise.framework.components.HeaderComponent;
+import com.automationexercise.framework.components.ProductGridComponent;
 import com.automationexercise.framework.components.SidebarComponent;
 import com.automationexercise.framework.components.SubscriptionComponent;
 import com.automationexercise.framework.utils.XPaths;
@@ -14,7 +15,7 @@ import org.openqa.selenium.WebElement;
 public class ProductsPage extends BasePage {
 
     // Observed: h2 with classes "title text-center" holds "ALL PRODUCTS"
-    private static final By HEADING = By.cssSelector("h2.title.text-center");
+    private static final By HEADING = By.cssSelector("div.features_items h2.title.text-center");
     private static final By SEARCH_INPUT = By.id("search_product");
     private static final By SEARCH_BUTTON = By.id("submit_search");
     // Official test case 9 names the heading "SEARCHED PRODUCTS"
@@ -46,7 +47,15 @@ public class ProductsPage extends BasePage {
         return new SubscriptionComponent(driver);
     }
 
-    /** The heading as displayed, for example "ALL PRODUCTS". */
+    /** The product cards and the Add to cart pop-up. Also valid on search, category and brand pages. */
+    public ProductGridComponent grid() {
+        return new ProductGridComponent(driver);
+    }
+
+    /**
+     * The heading as displayed: "ALL PRODUCTS", "SEARCHED PRODUCTS", or on category and brand pages for
+     * example "WOMEN - Dress PRODUCTS" and "BRAND - Polo PRODUCTS" (observed).
+     */
     public String headingText() {
         return getText(HEADING);
     }
@@ -54,6 +63,9 @@ public class ProductsPage extends BasePage {
     public void searchFor(String term) {
         type(SEARCH_INPUT, term);
         click(SEARCH_BUTTON);
+        // The search reloads the page as /products?search=TERM; wait so callers never read the old list
+        waits.waitForUrlContains("search=");
+        waitForPageLoad();
     }
 
     public boolean hasSearchResultsHeading() {

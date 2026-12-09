@@ -8,7 +8,7 @@ import org.testng.annotations.Test;
 
 public class ProductsPageTest extends BaseTest {
 
-    @Test(groups = "regression", description = "PRD-001: the products page shows the ALL PRODUCTS heading")
+    @Test(groups = {"smoke", "regression"}, description = "PRD-001: the products page shows the ALL PRODUCTS heading")
     public void shouldShowAllProductsHeading() {
         ProductsPage page = new ProductsPage(getDriver()).open();
 
