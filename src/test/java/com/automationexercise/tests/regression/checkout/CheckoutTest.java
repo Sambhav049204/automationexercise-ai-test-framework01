@@ -48,7 +48,7 @@ public class CheckoutTest extends BaseTest {
             description = "CHK-003, CHK-001, CHK-002, PAY-001, PAY-002: register during checkout, then pay (TC14)")
     public void placeOrderRegisteringDuringCheckout() {
         User user = trackForCleanup(User.random());
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP);
 
         cart.proceedToCheckoutAsGuest();
         LoginPage login = cart.clickRegisterLoginInPopup();
@@ -72,7 +72,7 @@ public class CheckoutTest extends BaseTest {
         assertTrue(created.isAccountCreatedVisible(), "ACCOUNT CREATED! did not appear");
         created.clickContinue().header().waitUntilLoggedIn();
 
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP, MEN_TSHIRT);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP, MEN_TSHIRT);
         OrderPlacedPage placed = checkoutAndPay(cart);
         assertTrue(placed.isConfirmationMessageVisible(), "The confirmation message is not visible");
 
@@ -84,7 +84,7 @@ public class CheckoutTest extends BaseTest {
     public void placeOrderLoggingInBeforeCheckout() {
         createUserAndLogIn();
 
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP);
         checkoutAndPay(cart);
     }
 
@@ -92,7 +92,7 @@ public class CheckoutTest extends BaseTest {
             description = "ADR-001, ADR-002, ADR-003: delivery and billing address equal the registered address (TC23)")
     public void checkoutShowsRegisteredAddress() {
         User user = createUserAndLogIn();
-        CheckoutPage checkout = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP).proceedToCheckout();
+        CheckoutPage checkout = Shopping.cartWith(getDriver(), BLUE_TOP).proceedToCheckout();
 
         AccountDetails d = user.details();
         List<String> expectedParts = List.of(
@@ -106,7 +106,7 @@ public class CheckoutTest extends BaseTest {
             description = "CHK-006 and CHK-010: the order review matches the cart, and the total is the sum of the lines")
     public void orderReviewMatchesCart() {
         createUserAndLogIn();
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP, MEN_TSHIRT);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP, MEN_TSHIRT);
         List<Integer> cartIds = cart.productIds();
         int cartSum = 0;
         for (int id : cartIds) {
@@ -129,7 +129,7 @@ public class CheckoutTest extends BaseTest {
             description = "ORD-001, ORD-002, ORD-003, ORD-004: download the invoice, continue, and the cart is empty (TC24)")
     public void downloadInvoiceAfterOrder() throws IOException {
         createUserAndLogIn();
-        OrderPlacedPage placed = checkoutAndPay(Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP));
+        OrderPlacedPage placed = checkoutAndPay(Shopping.cartWith(getDriver(), BLUE_TOP));
         assertTrue(placed.isDownloadInvoiceVisible(), "Download Invoice is not visible");
 
         // Chrome does not reliably finish automated downloads in incognito, so the file is only checked

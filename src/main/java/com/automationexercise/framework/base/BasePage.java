@@ -1,6 +1,7 @@
 package com.automationexercise.framework.base;
 
 import com.automationexercise.framework.config.ConfigReader;
+import com.automationexercise.framework.utils.SiteHealth;
 import com.automationexercise.framework.utils.WaitUtils;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -50,25 +51,52 @@ public abstract class BasePage {
     }
 
     private static final int MAX_LOAD_ATTEMPTS = 3;
+    private static final Duration OVERLOAD_PAUSE = Duration.ofSeconds(5);
 
     /**
      * The site sometimes answers "heavy load (queue full)" with an empty page title.
      * Reload until a real page appears, and fail with a clear message if it never does.
+     * The overload page is static, so it is recognised at once and reloaded after a short pause
+     * instead of waiting the full explicit timeout for a title that will never come.
      */
     private void awaitApplicationPage() {
         for (int attempt = 1; attempt <= MAX_LOAD_ATTEMPTS; attempt++) {
+            boolean overloaded;
             try {
-                waits.waitForNonBlankTitle();
-                return;
-            } catch (TimeoutException e) {
-                log.warn("Page not ready (attempt {} of {}): {}", attempt, MAX_LOAD_ATTEMPTS, driver.getCurrentUrl());
-                if (attempt == MAX_LOAD_ATTEMPTS) {
-                    throw new IllegalStateException(
-                            "The site kept answering with an error page: " + driver.getCurrentUrl(), e);
+                waits.waitUntil("a page title or the overload page", () -> hasTitle() || SiteHealth.isOverloaded(driver));
+                if (hasTitle()) {
+                    return;
                 }
-                driver.navigate().refresh();
-                waits.waitForPageLoad();
+                overloaded = true;
+            } catch (TimeoutException e) {
+                overloaded = false;
             }
+            log.warn("Page not ready (attempt {} of {}{}): {}", attempt, MAX_LOAD_ATTEMPTS,
+                    overloaded ? ", site overloaded" : "", driver.getCurrentUrl());
+            if (attempt == MAX_LOAD_ATTEMPTS) {
+                throw new IllegalStateException(
+                        "The site kept answering with an error page: " + driver.getCurrentUrl());
+            }
+            if (overloaded) {
+                pause(OVERLOAD_PAUSE.multipliedBy(attempt));
+            }
+            driver.navigate().refresh();
+            waits.waitForPageLoad();
+        }
+    }
+
+    private boolean hasTitle() {
+        String title = driver.getTitle();
+        return title != null && !title.isBlank();
+    }
+
+    /** Fixed pause. Only for backing off from an overloaded site; never use it to wait for the page. */
+    protected static void pause(Duration duration) {
+        try {
+            Thread.sleep(duration.toMillis());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the site", e);
         }
     }
 

@@ -82,7 +82,7 @@ public class CartTest extends BaseTest {
 
     @Test(groups = {"smoke", "regression"}, description = "RMV-001: the X button removes the product (TC17)")
     public void removeProductFromCart() {
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP);
         assertTrue(cart.hasProduct(BLUE_TOP), "Setup failed: product not in cart");
 
         cart.remove(BLUE_TOP);
@@ -92,7 +92,7 @@ public class CartTest extends BaseTest {
 
     @Test(groups = "regression", description = "RMV-002: removing one of two products keeps the other")
     public void removeOneOfTwoProductsKeepsTheOther() {
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP, MEN_TSHIRT);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP, MEN_TSHIRT);
 
         cart.remove(BLUE_TOP);
 
@@ -102,7 +102,7 @@ public class CartTest extends BaseTest {
 
     @Test(groups = "regression", description = "RMV-003 and RMV-004: removing the last product empties the cart, also after refresh")
     public void removingLastProductEmptiesCart() {
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP);
 
         cart.remove(BLUE_TOP);
 
@@ -121,7 +121,7 @@ public class CartTest extends BaseTest {
     @Test(groups = "regression",
             description = "CRT-004 and CRT-005: logged out, Proceed To Checkout offers Register / Login (TC14)")
     public void guestCheckoutOffersRegisterOrLogin() {
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP);
         assertTrue(cart.isProceedToCheckoutVisible(), "Proceed To Checkout is not visible");
 
         cart.proceedToCheckoutAsGuest();
@@ -133,7 +133,7 @@ public class CartTest extends BaseTest {
 
     @Test(groups = "regression", description = "CRT-006: a product name in the cart links to its detail page")
     public void productNameInCartOpensDetails() {
-        CartPage cart = Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP);
+        CartPage cart = Shopping.cartWith(getDriver(), BLUE_TOP);
 
         ProductDetailsPage details = cart.openProductFromCart(BLUE_TOP);
 
@@ -142,7 +142,7 @@ public class CartTest extends BaseTest {
 
     @Test(groups = "regression", description = "CRT-003: cart contents persist while navigating between pages")
     public void cartPersistsAcrossPages() {
-        Shopping.addToCartFromProductsPage(getDriver(), BLUE_TOP, MEN_TSHIRT);
+        Shopping.cartWith(getDriver(), BLUE_TOP, MEN_TSHIRT);
 
         new HomePage(getDriver()).open();
         new ProductDetailsPage(getDriver()).open(3);

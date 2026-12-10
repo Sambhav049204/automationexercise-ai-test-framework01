@@ -1,8 +1,6 @@
 package com.automationexercise.tests.support;
 
-import com.automationexercise.framework.components.ProductGridComponent;
 import com.automationexercise.framework.pages.CartPage;
-import com.automationexercise.framework.pages.ProductsPage;
 import org.openqa.selenium.WebDriver;
 
 /** Multi-page steps that many tests share. Steps only; assertions stay in the tests. */
@@ -16,13 +14,11 @@ public final class Shopping {
     private Shopping() {
     }
 
-    /** Adds the products from the ALL PRODUCTS list (hover, Add to cart, Continue Shopping) and opens the cart. */
-    public static CartPage addToCartFromProductsPage(WebDriver driver, int... productIds) {
-        ProductGridComponent grid = new ProductsPage(driver).open().grid();
-        for (int id : productIds) {
-            grid.addToCart(id);
-            grid.continueShopping();
-        }
-        return new CartPage(driver).open();
+    /**
+     * Setup step: puts the products in the cart through the site's own add-to-cart request and opens the cart.
+     * Tests that check adding itself (hover, pop-up, quantity) use the product pages instead: see CartTest.
+     */
+    public static CartPage cartWith(WebDriver driver, int... productIds) {
+        return new CartPage(driver).openWith(productIds);
     }
 }

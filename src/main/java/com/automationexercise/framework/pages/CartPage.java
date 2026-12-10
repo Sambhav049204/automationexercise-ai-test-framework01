@@ -1,11 +1,17 @@
 package com.automationexercise.framework.pages;
 
+import com.automationexercise.framework.api.SiteOverloadedException;
 import com.automationexercise.framework.base.BasePage;
 import com.automationexercise.framework.components.HeaderComponent;
 import com.automationexercise.framework.components.SubscriptionComponent;
+import com.automationexercise.framework.config.ConfigReader;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.ScriptTimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
@@ -28,6 +34,61 @@ public class CartPage extends BasePage {
         openPath("/view_cart");
         waitForPageLoad();
         return this;
+    }
+
+    /**
+     * Puts the products in this browser's cart with the same request the site's Add to cart button sends
+     * (GET /add_to_cart/{id}, see the site's static/js/cart.js), then opens the cart. Much faster and steadier
+     * than hovering in the product list: use it when adding is setup, not what the test checks.
+     */
+    public CartPage openWith(int... productIds) {
+        // The request must come from a page on the site so it carries this session's cookie
+        if (!getCurrentUrl().startsWith(ConfigReader.get("base.url"))) {
+            open();
+        }
+        for (int id : productIds) {
+            addThroughSite(id);
+        }
+        return open();
+    }
+
+    private static final int ADD_ATTEMPTS = 3;
+    // The request gives up by itself after 20 s, well inside Selenium's 30 s script timeout
+    private static final String ADD_SCRIPT = """
+            const done = arguments[arguments.length - 1];
+            fetch('/add_to_cart/' + arguments[0], {credentials: 'same-origin', signal: AbortSignal.timeout(20000)})
+                .then(r => r.text().then(t => done(r.status + ' ' + t.trim().slice(0, 200))))
+                .catch(e => done('-1 ' + e));
+            """;
+
+    private void addThroughSite(int productId) {
+        String answer = "";
+        for (int attempt = 1; attempt <= ADD_ATTEMPTS; attempt++) {
+            try {
+                answer = String.valueOf(((JavascriptExecutor) driver).executeAsyncScript(ADD_SCRIPT, productId));
+            } catch (ScriptTimeoutException e) {
+                answer = "-1 no answer within the script timeout";
+            }
+            if (answer.startsWith("200 ") && answer.contains("Added To Cart")) {
+                log.debug("Added product {} to the cart", productId);
+                return;
+            }
+            log.warn("Adding product {} failed (attempt {} of {}): {}", productId, attempt, ADD_ATTEMPTS, answer);
+            if (attempt < ADD_ATTEMPTS) {
+                pause(Duration.ofSeconds(2L * attempt));
+            }
+        }
+        String message = "The site did not add product " + productId + " to the cart: " + answer;
+        if (isSiteTrouble(answer)) {
+            throw new SiteOverloadedException(message);
+        }
+        throw new IllegalStateException(message);
+    }
+
+    /** No answer, a server error or the HTML overload page: an environment problem, so the test is retried. */
+    private static boolean isSiteTrouble(String answer) {
+        return answer.startsWith("-1 ") || answer.startsWith("5") || answer.contains("<")
+                || answer.toLowerCase(Locale.ROOT).contains("queue full");
     }
 
     public HeaderComponent header() {
